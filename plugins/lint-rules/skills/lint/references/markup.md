@@ -7,6 +7,7 @@ paths:
   - "**/.taplo.toml"
   - "**/taplo.toml"
   - "**/.rumdl.toml"
+  - "**/rumdl.toml"
 ---
 
 # Markup
@@ -175,6 +176,7 @@ rather than rewrite it.
 ## Tools that leave
 
 Retire, on sight, in a converged repository: a general-purpose formatter
-driven through a package runner with no pin; a code formatter pointed at
-markup, YAML or JSON, which have the house tools above; a second spell checker.
+driven through a package runner with no pin, dprint among them; a code
+formatter pointed at markup, YAML or JSON, which have the house tools above; a
+second spell checker, codespell among them, beside the baseline's.
 One tool per concern is what makes two repositories comparable.

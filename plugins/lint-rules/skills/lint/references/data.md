@@ -10,8 +10,8 @@ paths:
 Signal: a dbt project file.
 
 `<dir>` below is the repository's own project directory. **Order matters here
-more than anywhere else in this standard**, and the reason is in the third
-entry.
+more than anywhere else in this standard**, and the reason is in the section
+on the manifest below.
 
 ## SQL
 
@@ -23,6 +23,7 @@ entry.
         entry: uv run sqlfluff fix --show-lint-violations --processes 0 --disable-progress-bar
         language: system
         types: [sql]
+        require_serial: true
 ```
 
 Through the repository's lockfile and never from a hook repository: its
@@ -41,6 +42,11 @@ environment on the path — its consumer's — carries those versions:
 says nothing about what it cannot. `--processes 0` uses every core;
 `--disable-progress-bar` keeps a progress animation out of the hook's output,
 where it is noise at best and confuses log capture at worst.
+
+Serial, for shared state: its templater loads the dbt project and writes the
+project's partial-parse cache under its target directory, which parallel
+batches would race on. Nothing is lost by it — one run already spreads its
+files over every core.
 
 **Its dialect, templater and profile are facts of the repository**, not house
 values. So is its ignore file.

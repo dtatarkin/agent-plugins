@@ -30,9 +30,9 @@ where they are declared once, the lockfile is what pins them, and the hooks
 follow from the lockfile as in any repository.
 
 - **Inline script metadata leaves.** `uv run` on a script carrying a
-  `# /// script` block resolves the block and ignores the project (measured,
-  uv 0.13.1), so the lockfile would pin a set nothing runs. Move each block's
-  entries into the project file. With no `[build-system]` uv installs nothing
+  `# /// script` block resolves the block and ignores the project (measured),
+  so the lockfile would pin a set nothing runs. Move each block's entries into
+  the project file. With no `[build-system]` uv installs nothing
   of the repository's own, and the scripts' directory stays a directory.
 - **The checkers are scoped to the scripts' directory**, under the boundary
   rule of the type-checking section: most of such a tree is usually
@@ -64,9 +64,9 @@ part of the entry, not a project's taste.
 
 ### The security rules
 
-`select` gains `S`. That replaces a separate security linter: the rules are the
-same body of checks, and one tool reading the file once is faster and has no
-second configuration to drift.
+`select` gains `S`. That replaces a separate security linter — bandit leaves
+the configuration: the rules are the same body of checks, and one tool reading
+the file once is faster and has no second configuration to drift.
 
 Two are ignored as house policy:
 
@@ -190,7 +190,9 @@ member has neither.
 open.** The first is the reference gate — strict, and the only one of the two
 with a plugin ecosystem, which a framework-heavy codebase needs. The second is
 the fast second opinion and the likely successor. Running both now means the
-day the successor takes over is a deletion, not a migration.
+day the successor takes over is a deletion, not a migration. A third type
+checker — pyright — leaves: the pair already is the concern's tool, and a
+third opinion is one more set of suppressions to keep in step.
 
 A false positive from either is suppressed with a reason. If the newer one
 blocks too often to live with, it moves to the manual stage — it does not leave
@@ -238,7 +240,9 @@ two need not agree: one may take source only while the other takes source and
 tests. What is not optional is the boundary at a vendored member.
 
 Put the scope wherever the tool reads it. A checker with a configuration
-section takes it there. A checker with none takes path arguments in the entry:
+section takes it there — and mypy, run with no path argument, needs one: its
+section's `files` names what it checks, and without it the run exits asking
+for a target. A checker with none takes path arguments in the entry:
 
 ```yaml
         entry: uv run ty check src tests
@@ -266,7 +270,9 @@ there is nothing of this repository's to export.
 
 The export pipe is the point of the entry: it audits **the set the lockfile
 actually resolves**, not whatever the audit tool's own environment happens to
-contain. Auditing the latter reports on a dependency tree nobody ships.
+contain. Auditing the latter reports on a dependency tree nobody ships — which
+is why the audit tool's own hook repository, `pypa/pip-audit`, leaves for this
+local entry.
 
 This entry is longer than the house line width, and the configuration file is
 itself linted, so write it as a folded scalar (`entry: >-`) broken before the

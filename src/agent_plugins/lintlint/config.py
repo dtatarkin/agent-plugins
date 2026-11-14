@@ -121,6 +121,7 @@ def _hook_entry(repo: str, raw: JsonObject) -> HookEntry:
         require_serial=raw.get("require_serial"),
         always_run=raw.get("always_run"),
         additional_dependencies=_strings(raw.get("additional_dependencies")),
+        language_version=_optional_string(raw.get("language_version")),
     )
 
 

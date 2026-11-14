@@ -67,9 +67,20 @@ from the same repository: both ids sit under one `repo:` entry, at one pin.
     hooks:
       - id: claude-plugin-validate
         name: claude plugin validate
-        entry: bash -c 'for f in "$@"; do claude plugin validate --strict "$f" || exit 1; done' --
+        entry: >-
+          bash -c 'git ls-files -z -- "*.claude-plugin/plugin.json"
+          "*.claude-plugin/marketplace.json"
+          | xargs -0 -r -n1 claude plugin validate --strict'
         language: system
-        files: (^|/)\.claude-plugin/(plugin|marketplace)\.json$
+        files: |
+          (?x)(^|/)(
+            \.claude-plugin/[^/]+\.json
+            | hooks/hooks\.json
+            | skills/[^/]+/SKILL\.md
+            | agents/[^/]+\.md
+            | commands/[^/]+\.md
+          )$
+        pass_filenames: false
 ```
 
 - **`--strict`**, so a warning fails the gate: a gate that reports without
@@ -77,15 +88,17 @@ from the same repository: both ids sit under one `repo:` entry, at one pin.
 - **Local, by name.** No lockfile can pin `claude` and the hook runner cannot
   install it, so the hook calls whatever `claude` is on the committing
   machine's `PATH`. It needs no network.
-- **A loop, one manifest a call.** The validator takes one path and ignores a
-  second without a word, so the entry hands it each manifest alone and stops
-  at the first that fails. `set -e` in place of `|| exit 1` is the same entry.
-  Given a plugin manifest, the validator still checks the plugin directory
-  around it.
-- **File-scoped**, not a whole-program run over named directories: it needs no
-  list of plugins, so a new plugin is covered with no edit here. A commit that
-  edits only a skill file does not run it, and that is accepted, because a
-  skill's content is not what this check holds.
+- **Every tracked manifest, one a call.** Given a plugin manifest, the
+  validator checks the plugin around it too — its hooks file and its skills'
+  frontmatter — but handed one of those files directly it reads it as a
+  manifest and fails. So the entry is not handed the changed files: it lists
+  the manifests itself, which needs no list of plugins, so a new plugin is
+  covered with no edit here. The validator takes one path and ignores a
+  second without a word, hence one call a manifest; `xargs` runs them all
+  and fails if any failed, so one bad plugin does not hide the next.
+- **The filter is every file the validator reads**, so a commit that changes
+  only a plugin's hooks file or a skill still runs it. A commit that touches
+  none of them does not, and pays nothing.
 
 **A machine without `claude` cannot run the hook.** That is an environment
 failure, not a finding: report it and let the commit wait, as for any hook

@@ -57,18 +57,15 @@ WEB_HOOKS = """\
         entry: pnpm exec eslint --fix
         language: system
         types_or: [ts, tsx, javascript, jsx]
-        require_serial: true
       - id: prettier
         entry: pnpm exec prettier --write --ignore-unknown
         language: system
-        types_or: [ts, tsx, javascript, jsx, css, html]
-        require_serial: true
+        types_or: [ts, tsx, javascript, jsx, css]
       - id: typecheck
         entry: pnpm run typecheck
         language: system
         types_or: [ts, tsx]
         pass_filenames: false
-        require_serial: true
 """
 
 

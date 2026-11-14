@@ -159,7 +159,7 @@ repos:
         name: format justfile
         entry: bash -c 'for f in "$@"; do uv run just --fmt --unstable --justfile "$f"; done' --
         language: system
-        files: (^|/)justfile$|\.just$
+        files: (?i)(^|/)\.?justfile$|\.just$
       - id: nixfmt
         name: nixfmt
         entry: nixfmt
@@ -217,9 +217,20 @@ repos:
     hooks:
       - id: claude-plugin-validate
         name: claude plugin validate
-        entry: bash -c 'for f in "$@"; do claude plugin validate --strict "$f" || exit 1; done' --
+        entry: >-
+          bash -c 'git ls-files -z -- "*.claude-plugin/plugin.json"
+          "*.claude-plugin/marketplace.json"
+          | xargs -0 -r -n1 claude plugin validate --strict'
         language: system
-        files: (^|/)\.claude-plugin/(plugin|marketplace)\.json$
+        files: |
+          (?x)(^|/)(
+            \.claude-plugin/[^/]+\.json
+            | hooks/hooks\.json
+            | skills/[^/]+/SKILL\.md
+            | agents/[^/]+\.md
+            | commands/[^/]+\.md
+          )$
+        pass_filenames: false
 
   # Shell.
   - repo: https://github.com/shellcheck-py/shellcheck-py

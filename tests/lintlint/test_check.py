@@ -51,6 +51,7 @@ DRIFTED = {
     ("tool.ruff.lint.ignore", "config-value"),
     ('tool.ruff.lint.per-file-ignores."tests/**"', "config-value"),
     ("tool.uv.exclude-newer", "config-value"),
+    ("dependency-groups.dev.mypy", "config-value"),
     ("dependency-groups.dev.ty", "config-value"),
     ("dependency-groups.dev.rust-just", "config-value"),
 }

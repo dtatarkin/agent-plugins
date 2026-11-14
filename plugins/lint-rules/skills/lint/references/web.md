@@ -32,14 +32,12 @@ editor would disagree about the same file.
         entry: pnpm exec eslint --fix
         language: system
         types_or: [ts, tsx, javascript, jsx]
-        require_serial: true
 
       - id: prettier
         name: prettier
         entry: pnpm exec prettier --write --ignore-unknown
         language: system
-        types_or: [ts, tsx, javascript, jsx, css, html]
-        require_serial: true
+        types_or: [ts, tsx, javascript, jsx, css]
 
       - id: typecheck
         name: typecheck
@@ -47,7 +45,6 @@ editor would disagree about the same file.
         language: system
         types_or: [ts, tsx]
         pass_filenames: false
-        require_serial: true
 ```
 
 ## The formatter is scoped to code
@@ -56,6 +53,11 @@ editor would disagree about the same file.
 list. Each has a house tool in the markup and baseline topics, and a repository
 that lets this formatter near them ends up with two tools rewriting one file in
 opposite directions on alternate commits.
+
+**So is HTML.** In a server-rendered project an HTML file is a template, written
+in its engine's syntax rather than HTML's, and the signal above already leaves
+templates out of this set; a formatter handed one rewrites the template
+language it cannot parse.
 
 ## The type check is whole-program
 
@@ -77,11 +79,9 @@ The executor follows the lockfile, and nothing else:
 | npm's | `npm exec` | `npm run` |
 | yarn's | `yarn` | `yarn` |
 
-All three are serial, for two different reasons. The first two write files in
-place, and two of them rewriting one file at once is a corrupted file, not a
-race that resolves itself. The third is one whole-program invocation that
-writes a build cache; a second copy racing it there rebuilds work the first
-had already done, and can report against a half-written cache.
+None of the three is serial. The first two are handed files, and the hook
+runner splits those into batches that share no file, so two copies never
+rewrite one file; the third runs once, whole-program.
 
 The justfile formatter of the baseline set calls the task runner **by name**
 here: a node lockfile cannot pin it, and the resolution rule says a tool no

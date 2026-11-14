@@ -25,7 +25,6 @@ ANSIBLE_HOOKS = """\
         entry: uv run ansible-lint --offline
         language: system
         files: ^ansible/
-        require_serial: true
         pass_filenames: false
       - id: checkov
         entry: uv run checkov --quiet --directory ansible
@@ -111,6 +110,18 @@ class TestTheHookSet:
         add_local_hooks(lint_data_tree, ANSIBLE_HOOKS)
         assert {f.rule for f in audit(lint_data_tree)} == {RuleId.CONFIG_VALUE}
 
+    def test_an_ansible_linter_stating_serial(self, lint_data_tree: Path) -> None:
+        track(lint_data_tree, {"ansible/site.yml": ""})
+        add_local_hooks(
+            lint_data_tree,
+            ANSIBLE_HOOKS.replace(
+                "        files: ^ansible/\n",
+                "        files: ^ansible/\n        require_serial: true\n",
+                1,
+            ),
+        )
+        assert {f.rule for f in audit(lint_data_tree)} == {RuleId.CONFIG_VALUE}
+
     def test_a_manifest_with_no_web_source_strays_the_web_hooks(self, lint_data_tree: Path) -> None:
         track(lint_data_tree, {"package.json": "{}", "pnpm-lock.yaml": ""})
         add_local_hooks(lint_data_tree, WEB_HOOKS)
@@ -163,9 +174,7 @@ class TestRetiredTools:
         assert ("format-justfile", "retired-tool") in pairs(audit(lint_data_tree))
 
     def test_a_code_formatter_pointed_at_markup(self, web_tree: Path) -> None:
-        edit(
-            web_tree, "types_or: [ts, tsx, javascript, jsx, css, html]", "types_or: [ts, markdown]"
-        )
+        edit(web_tree, "types_or: [ts, tsx, javascript, jsx, css]", "types_or: [ts, markdown]")
         assert pairs(audit(web_tree)) == {("prettier", "retired-tool")}
 
 
@@ -332,13 +341,9 @@ class TestWholeProgramChecks:
         )
         assert pairs(audit(web_tree)) == {("typecheck", "hook-args")}
 
-    def test_a_rewriting_web_hook_runs_serially(self, web_tree: Path) -> None:
-        edit(
-            web_tree,
-            f"{ESLINT}        require_serial: true\n",
-            ESLINT,
-        )
-        assert pairs(audit(web_tree)) == {("eslint", "hook-args")}
+    def test_a_web_hook_stating_serial(self, web_tree: Path) -> None:
+        edit(web_tree, ESLINT, f"{ESLINT}        require_serial: true\n")
+        assert audit(web_tree) == []
 
 
 class TestStages:
@@ -376,6 +381,19 @@ MANUAL_STAGE = "        stages: [manual]\n"
 SCHEMA_STAGE = "\\.claude-plugin/\n" + MANUAL_STAGE
 
 CLAUDE_VALIDATE = """\
+      - id: claude-plugin-validate
+        name: claude plugin validate
+        entry: >-
+          bash -c 'git ls-files -z -- "*.claude-plugin/plugin.json"
+          "*.claude-plugin/marketplace.json"
+          | xargs -0 -r -n1 claude plugin validate --strict'
+        language: system
+        files: (^|/)(\\.claude-plugin/[^/]+\\.json|hooks/hooks\\.json)$
+        pass_filenames: false
+"""
+
+# The entry the topic gave before it listed the manifests itself.
+FILE_HANDED_VALIDATE = """\
       - id: claude-plugin-validate
         name: claude plugin validate
         entry: bash -c 'for f in "$@"; do claude plugin validate --strict "$f" || exit 1; done' --
@@ -425,13 +443,24 @@ class TestAgentPlugins:
         assert pairs(findings) == {("claude-plugin-validate", "hook-args")}
         assert "--strict" in findings[0].detail
 
-    def test_the_validator_looping_under_set_e(self, plugin_tree: Path) -> None:
+    def test_the_validator_handed_the_changed_files(self, lint_data_tree: Path) -> None:
+        track(lint_data_tree, PLUGIN_MANIFESTS)
+        add_local_hooks(lint_data_tree, FILE_HANDED_VALIDATE)
+        with (lint_data_tree / CONFIG).open("a") as stream:
+            stream.write(SCHEMA_CHECK)
+        findings = audit(lint_data_tree)
+        assert pairs(findings) == {("claude-plugin-validate", "hook-args")}
+        assert "pass_filenames" in findings[0].detail
+
+    def test_the_validator_without_a_filter(self, plugin_tree: Path) -> None:
         edit(
             plugin_tree,
-            '\'for f in "$@"; do claude plugin validate --strict "$f" || exit 1; done\'',
-            '\'set -e; for f in "$@"; do claude plugin validate --strict "$f"; done\'',
+            "        files: (^|/)(\\.claude-plugin/",
+            "        exclude: (^|/)(\\.claude-plugin/",
         )
-        assert audit(plugin_tree) == []
+        findings = audit(plugin_tree)
+        assert pairs(findings) == {("claude-plugin-validate", "hook-args")}
+        assert "filter" in findings[0].detail
 
     def test_the_schema_check_at_commit(self, plugin_tree: Path) -> None:
         edit(plugin_tree, SCHEMA_STAGE, SCHEMA_STAGE.removesuffix(MANUAL_STAGE))
@@ -584,10 +613,10 @@ HOSTED_SCANNERS = """\
       - id: ansible-lint
         args: [--offline]
         additional_dependencies: [ansible]
+        language_version: python3
         files: ^(roles|meta)/|^galaxy\\.yml$
         exclude: \\.sops\\.ya?ml$
         always_run: false
-        require_serial: true
         pass_filenames: false
 
   - repo: https://github.com/bridgecrewio/checkov
@@ -794,6 +823,13 @@ class TestHostedForm:
         assert "`ansible`" in findings[0].detail
         assert findings[0].topic == "ansible"
 
+    def test_a_hosted_ansible_linter_taking_upstream_s_interpreter(self, roles_tree: Path) -> None:
+        edit(roles_tree, "        language_version: python3\n", "")
+        findings = audit(roles_tree)
+        assert pairs(findings) == {("ansible-lint", "hook-args")}
+        assert "`language_version`" in findings[0].detail
+        assert findings[0].topic == "ansible"
+
     def test_a_pinned_collections_dependency_will_do(self, roles_tree: Path) -> None:
         edit(roles_tree, "dependencies: [ansible]", "dependencies: ['ansible>=11']")
         assert audit(roles_tree) == []
@@ -813,6 +849,7 @@ class TestOrder:
         entry: uv run sqlfluff fix
         language: system
         types: [sql]
+        require_serial: true
       - id: dbt-parse
         entry: uv run dbt parse --project-dir dbt
         language: system
@@ -828,6 +865,15 @@ class TestOrder:
             ("check-model-has-description", "hook-order"),
             ("check-model-has-tests", "hook-order"),
         }
+
+    def test_the_sql_fixer_in_parallel_batches(self, lint_data_tree: Path) -> None:
+        track(lint_data_tree, {"dbt/dbt_project.yml": ""})
+        add_local_hooks(lint_data_tree, self.PARSE.replace("        require_serial: true\n", ""))
+        with (lint_data_tree / CONFIG).open("a") as stream:
+            stream.write("\n" + self.CHECKS)
+        findings = audit(lint_data_tree)
+        assert pairs(findings) == {("sqlfluff-fix", "hook-args")}
+        assert "require_serial" in findings[0].detail
 
     def test_the_parse_first(self, lint_data_tree: Path) -> None:
         track(lint_data_tree, {"dbt/dbt_project.yml": ""})
@@ -870,6 +916,42 @@ class TestLinterFiles:
         findings = audit(lint_data_tree)
         assert pairs(findings) == {("", "missing-config")}
         assert findings[0].source == lint_data_tree / ".rumdl.toml"
+
+    @pytest.mark.parametrize("name", ["rumdl.toml", ".config/rumdl.toml"])
+    def test_another_name_of_the_markdown_linter_s_file(
+        self, lint_data_tree: Path, name: str
+    ) -> None:
+        (lint_data_tree / name).parent.mkdir(exist_ok=True)
+        (lint_data_tree / ".rumdl.toml").rename(lint_data_tree / name)
+        assert audit(lint_data_tree) == []
+        edit(lint_data_tree, "line_length = 120", "line_length = 100", name)
+        assert {f.source for f in audit(lint_data_tree)} == {lint_data_tree / name}
+
+    def test_the_markdown_linter_s_project_table(self, lint_data_tree: Path) -> None:
+        settings = (lint_data_tree / ".rumdl.toml").read_text()
+        (lint_data_tree / ".rumdl.toml").unlink()
+        tables = settings.replace("[MD", "[tool.rumdl.MD").replace("[global]", "[tool.rumdl]")
+        with (lint_data_tree / "pyproject.toml").open("a") as stream:
+            stream.write("\n" + tables.replace("code_blocks", "code-blocks"))
+        assert audit(lint_data_tree) == []
+        edit(lint_data_tree, "line_length = 120", "line_length = 100", "pyproject.toml")
+        assert pairs(audit(lint_data_tree)) == {("tool.rumdl.MD013.line_length", "config-value")}
+
+    def test_the_markdown_linter_s_own_file_wins(self, lint_data_tree: Path) -> None:
+        with (lint_data_tree / "pyproject.toml").open("a") as stream:
+            stream.write("\n[tool.rumdl.MD013]\nline_length = 80\n")
+        assert audit(lint_data_tree) == []
+
+    def test_another_name_of_the_spelling_checker_s_file(self, lint_data_tree: Path) -> None:
+        (lint_data_tree / "_typos.toml").rename(lint_data_tree / "typos.toml")
+        assert audit(lint_data_tree) == []
+
+    def test_the_spelling_checker_s_project_table(self, lint_data_tree: Path) -> None:
+        settings = (lint_data_tree / "_typos.toml").read_text()
+        (lint_data_tree / "_typos.toml").unlink()
+        with (lint_data_tree / "pyproject.toml").open("a") as stream:
+            stream.write("\n" + settings.replace("[files]", "[tool.typos.files]"))
+        assert audit(lint_data_tree) == []
 
     def test_a_lockfile_owes_the_spelling_checker_a_file(self, lint_data_tree: Path) -> None:
         (lint_data_tree / "_typos.toml").unlink()
@@ -975,6 +1057,10 @@ class TestPythonProjectValues:
     def test_the_runner_form_owes_the_dev_group(self, lint_data_tree: Path) -> None:
         edit(lint_data_tree, '"ty>=0.0.1", "rust-just>=1.40"', '"ty>=0.0.1"', self.PROJECT)
         assert pairs(audit(lint_data_tree)) == {("dependency-groups.dev.rust-just", "config-value")}
+
+    def test_the_runner_form_owes_both_type_checkers(self, lint_data_tree: Path) -> None:
+        edit(lint_data_tree, '"ruff", "mypy", "ty>=0.0.1"', '"ruff", "ty>=0.0.1"', self.PROJECT)
+        assert pairs(audit(lint_data_tree)) == {("dependency-groups.dev.mypy", "config-value")}
 
     def test_a_lockless_project_owes_neither(self, lint_data_tree_builder: Tree) -> None:
         found = pairs(audit(lint_data_tree_builder("lockless")))

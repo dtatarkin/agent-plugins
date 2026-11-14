@@ -61,3 +61,8 @@ downloaded dependency tree, a lockfile — or where its own output interleaves
 into nonsense under parallel invocation. Parallel is the default and is right
 for most checks; serial is a statement about that tool, and the entry says
 which of the two reasons applies.
+
+The runner parallelises a hook by splitting the files it hands over into
+batches that share no file, so serial is never needed to keep two copies off
+one file. **A hook with `pass_filenames: false` takes no `require_serial`**: it
+runs once, and the key states a reason that cannot apply.

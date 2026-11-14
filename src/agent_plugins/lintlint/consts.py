@@ -135,7 +135,7 @@ HOOK_CANON: dict[str, Canon] = {
     "rumdl-check": Canon("markup", flags=("--fix",)),
     # Supplying `args:` replaces upstream's `--no-progress`, so both are canon.
     "lychee": Canon("markup", flags=("--offline", "--no-progress")),
-    "ansible-lint": Canon("ansible", flags=("--offline",), whole_program=True, serial=True),
+    "ansible-lint": Canon("ansible", flags=("--offline",), whole_program=True),
     "pip-audit": Canon(
         "python",
         flags=("--no-emit-workspace",),
@@ -157,11 +157,14 @@ HOOK_CANON: dict[str, Canon] = {
         filtered=True,
     ),
     "dbt-parse": Canon("data", whole_program=True, filtered=True),
-    "eslint": Canon("web", serial=True),
-    "prettier": Canon("web", serial=True),
+    "sqlfluff-fix": Canon("data", serial=True),
     # Handed the manifests it matches, so manual without `always_run`.
     "check-jsonschema": Canon("agent-plugins", manual=True),
-    "claude-plugin-validate": Canon("agent-plugins", flags=("--strict",)),
+    # Lists the tracked manifests itself: handed a hooks file or a skill, the
+    # validator would read it as a manifest.
+    "claude-plugin-validate": Canon(
+        "agent-plugins", flags=("--strict",), whole_program=True, filtered=True
+    ),
     # Supplying `args:` replaces upstream's `--no-progress`, so both are canon.
     "zizmor": Canon("ci", flags=("--offline", "--no-progress")),
 }
@@ -251,8 +254,12 @@ WORD_END = r"(?![\w.-])"
 # The linter files, each under every name its tool reads; the first is the name
 # a finding asks for.
 YAMLLINT_FILES = (".yamllint.yaml", ".yamllint", ".yamllint.yml")
-RUMDL_FILE = ".rumdl.toml"
-TYPOS_FILES = ("_typos.toml", ".typos.toml")
+RUMDL_FILES = (".rumdl.toml", "rumdl.toml", ".config/rumdl.toml")
+TYPOS_FILES = ("_typos.toml", ".typos.toml", "typos.toml")
+# The project-file tables the same two linters read when they find no file of
+# their own.
+RUMDL_PROJECT_TABLE = "tool.rumdl"
+TYPOS_PROJECT_TABLE = "tool.typos"
 SHELLCHECK_FILE = ".shellcheckrc"
 SHELLCHECK_DISABLE = re.compile(r"^\s*disable\s*=", re.MULTILINE)
 RUFF_FILES = (".ruff.toml", "ruff.toml")
@@ -277,6 +284,8 @@ YAMLLINT_ANSIBLE_VALUES: dict[str, object] = {
 # `false` and `disable` are one to the YAML linter.
 YAMLLINT_DISABLED = ("disable", False)
 
+# The markdown linter reads its keys in either case style; the house values
+# are written in one, and the other spelling satisfies them.
 RUMDL_VALUES: dict[str, object] = {
     "MD013.line_length": 120,
     "MD013.tables": False,
@@ -301,7 +310,7 @@ UV_COOLDOWN_KEY = "tool.uv.exclude-newer"
 UV_COOLDOWN = "7 days"
 
 # What the dev group carries where the Python set takes the runner form.
-DEV_DEPENDENCIES = ("ty", "rust-just")
+DEV_DEPENDENCIES = ("mypy", "ty", "rust-just")
 
 # Which signal each tracked name carries. The applying topic states the
 # Kubernetes test — a YAML file with `apiVersion` and `kind` at its top level;
@@ -356,6 +365,7 @@ GOVERNED_GLOBS: tuple[str, ...] = (
     ".pre-commit-config.yaml",
     "_typos.toml",
     ".typos.toml",
+    "typos.toml",
     ".gitleaks.toml",
     "ruff.toml",
     ".ruff.toml",
@@ -368,6 +378,7 @@ GOVERNED_GLOBS: tuple[str, ...] = (
     ".taplo.toml",
     "taplo.toml",
     ".rumdl.toml",
+    "rumdl.toml",
     ".shellcheckrc",
     ".tflint.hcl",
     ".checkov.yaml",
@@ -375,7 +386,10 @@ GOVERNED_GLOBS: tuple[str, ...] = (
     "trivy.yaml",
     ".trivyignore",
     ".ansible-lint",
+    ".ansible-lint.yml",
+    ".ansible-lint.yaml",
     ".hadolint.yaml",
+    ".hadolint.yml",
     "eslint.config.*",
     ".eslintrc*",
     ".prettierrc*",

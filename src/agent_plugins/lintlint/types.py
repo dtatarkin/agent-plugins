@@ -183,6 +183,7 @@ class HookEntry:
     require_serial: bool | None = None
     always_run: bool | None = None
     additional_dependencies: tuple[str, ...] = ()
+    language_version: str | None = None
 
     @property
     def command(self) -> str:

@@ -3,6 +3,7 @@ paths:
   - "**/.pre-commit-config.yaml"
   - "**/_typos.toml"
   - "**/.typos.toml"
+  - "**/typos.toml"
   - "**/.gitleaks.toml"
 ---
 
@@ -149,11 +150,13 @@ repository ships it in a form worth pinning:
         name: format justfile
         entry: bash -c 'for f in "$@"; do uv run just --fmt --unstable --justfile "$f"; done' --
         language: system
-        files: (^|/)justfile$|\.just$
+        files: (?i)(^|/)\.?justfile$|\.just$
 ```
 
 The loop is not decoration: the formatter takes **one** file at a time, and the
-hook runner passes many.
+hook runner passes many. The filter takes every name the task runner reads —
+`justfile` in any letter case, `.justfile`, and `*.just` modules — so a
+`Justfile` is formatted like any other.
 
 **Which `just` runs is the tool-resolution rule, not a preference.** Where the
 repository's own lockfile pins the formatter, run it through that lockfile's
@@ -199,8 +202,6 @@ does not wait for its signal.
 A by-name hook whose tool nothing provides is an *environment failure*, not a
 finding: if a repository has nix files, the tool has to be reachable before the
 configuration lands. Verified on a scratch tree holding a single
-badly-formatted nix file, because the repositories this set was drawn from keep
-their flakes at the umbrella root and none of them is a repository of its own:
-with the tool on the path the first run reformatted the file and the second
+badly-formatted nix file: with the tool on the path the first run reformatted the file and the second
 passed clean, and with it off the path the hook failed saying the executable
 was not found. The tool is `nixpkgs#nixfmt`, the RFC-style formatter.

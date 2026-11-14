@@ -62,7 +62,8 @@ from agent_plugins.lintlint.consts import (
     RUFF_TEST_GLOB,
     RUFF_TEST_GLOBS,
     RUFF_TEST_IGNORES,
-    RUMDL_FILE,
+    RUMDL_FILES,
+    RUMDL_PROJECT_TABLE,
     RUMDL_VALUES,
     SCHEMA_CHECK_ID,
     SCHEMA_FILE_FLAG,
@@ -72,6 +73,7 @@ from agent_plugins.lintlint.consts import (
     TYPOS_DEFAULT_FLAGS,
     TYPOS_FILES,
     TYPOS_MOVING_TAG,
+    TYPOS_PROJECT_TABLE,
     TYPOS_REPO,
     UV_COOLDOWN,
     UV_COOLDOWN_KEY,
@@ -267,6 +269,12 @@ def _check_args(path: Path, hook: HookEntry) -> Iterator[Finding]:
     ):
         detail = f"`additional_dependencies` lacks `{ANSIBLE_COLLECTIONS_DEPENDENCY}`"
         yield wrong(detail, HOSTED_FORM_TOOLS[ANSIBLE_LINT_ID].topic)
+    if (
+        hook.id == ANSIBLE_LINT_ID
+        and hook.repo not in PINLESS_REPOS
+        and hook.language_version is None
+    ):
+        yield wrong("`language_version` is missing", HOSTED_FORM_TOOLS[ANSIBLE_LINT_ID].topic)
 
     canon = HOOK_CANON.get(hook.id)
     if canon is None:
@@ -392,8 +400,10 @@ def _check_linter_files(root: Path, signals: Signals) -> Iterator[Finding]:
     if Signal.MARKUP in signals.present:
         yield from _check_yamllint(root, signals)
         yield from _check_rumdl(root)
-    if (signals.tracks_lockfile or signals.tracks_submodules) and not first_existing(
-        root, TYPOS_FILES
+    if (
+        (signals.tracks_lockfile or signals.tracks_submodules)
+        and not first_existing(root, TYPOS_FILES)
+        and _project_table(root, TYPOS_PROJECT_TABLE) is None
     ):
         detail = "a lockfile or a submodule owes the spelling checker an exclusion"
         yield Finding(root / TYPOS_FILES[0], "", RuleId.MISSING_CONFIG, detail, "baseline")
@@ -422,19 +432,41 @@ def _check_yamllint(root: Path, signals: Signals) -> Iterator[Finding]:
 
 
 def _check_rumdl(root: Path) -> Iterator[Finding]:
-    path = root / RUMDL_FILE
-    if not path.is_file():
-        yield Finding(path, "", RuleId.MISSING_CONFIG)
-        return
-    try:
-        document = read_toml(path)
-    except ConfigParseFailed as failure:
-        yield Finding(path, "", RuleId.PARSE, failure.message)
+    """The markdown linter's values, from the first configuration it reads
+    itself: its own files in its order, then the project file's table.
+    """
+    path = first_existing(root, RUMDL_FILES)
+    prefix = ""
+    if path is not None:
+        try:
+            document = read_toml(path)
+        except ConfigParseFailed as failure:
+            yield Finding(path, "", RuleId.PARSE, failure.message)
+            return
+    elif (table := _project_table(root, RUMDL_PROJECT_TABLE)) is not None:
+        path, document, prefix = root / PROJECT_FILE, table, f"{RUMDL_PROJECT_TABLE}."
+    else:
+        yield Finding(root / RUMDL_FILES[0], "", RuleId.MISSING_CONFIG)
         return
     for key, want in RUMDL_VALUES.items():
         got = lookup(document, key)
+        if got is None:
+            got = lookup(document, key.replace("_", "-"))
         if got != want:
-            yield _wrong_value(path, key, got, want)
+            yield _wrong_value(path, prefix + key, got, want)
+
+
+def _project_table(root: Path, key: str) -> JsonObject | None:
+    """A table of the Python project file, or `None` when the file or the
+    table is absent or the file does not parse: the parse failure is reported
+    by the Python linter's own check.
+    """
+    try:
+        project = load_project(root)
+    except ConfigParseFailed:
+        return None
+    table = lookup(project, key) if project is not None else None
+    return table if isinstance(table, dict) else None
 
 
 def _check_shellcheck(root: Path) -> Iterator[Finding]:

@@ -25,7 +25,9 @@ language topic gives the setting.
 ## The command
 
 ```text
-prek update --cooldown-days 7 --repo-exclude-tag https://github.com/crate-ci/typos=v1
+prek update --cooldown-days 7 \
+  --repo-exclude-tag https://github.com/crate-ci/typos=v1 \
+  --repo-include-tag 'https://github.com/lycheeverse/lychee=lychee-v*'
 ```
 
 Never pass `--freeze`: it rewrites every pin to a commit hash.
@@ -40,17 +42,19 @@ repository.
 
 The link checker's repository tags its releases **`lychee-v<version>`**,
 beside tags for its library crate, bare `v` tags from before that naming, and a
-moving `nightly` pre-release. **Its pin is a `lychee-v*` tag**: check that the
-updater landed on one, by name as well as by date.
+moving `nightly` pre-release. **Its pin is a `lychee-v*` tag**, and the
+include filter keeps the updater on those: without it, the newest of the
+other tags can win the sort.
 **Its version override moves with the `rev:`**: the entry's
 `LYCHEE_VERSION=<version>` argument names the same release without the
 `lychee-v` prefix, and the updater does not touch it. Bump both in one edit;
 an override left behind installs the old tool under the new pin.
 
 **`pre-commit autoupdate` is not this procedure.** It knows no cooldown, so it
-takes today's release; and it prefers the moving tag, so it moves a good pin
-backwards onto it. Use it only as a fallback when the updater is unavailable,
-and then check every date by hand.
+takes today's release, and it takes no tag filter: among the tags on the
+release commit it picks the first with a dot in it, which for the link checker
+can be its library crate's tag. Use it only as a fallback when the updater is
+unavailable, and then check every date, and the link checker's tag, by hand.
 
 ## Checking the age
 
