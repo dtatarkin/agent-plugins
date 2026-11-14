@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "metabase-rules",
-  "version": "0.2.0",
-  "description": "Rules for working with Metabase — MBQL-first query authoring, personal-collection placement, and dashboards and questions kept as code with Terraform. Loaded when creating or updating Metabase entities, by any mechanism, or handling Metabase content kept as code.",
+  "version": "0.3.0",
+  "description": "Rules for working with Metabase — MBQL-first query authoring, personal-collection placement, and the Terraform root that holds Metabase content. Loaded when creating or updating Metabase entities, by any mechanism, or writing a Terraform root that declares Metabase content.",
   "author": {
     "name": "Dmitry Tatarkin",
     "email": "tatarkin@gmail.com"
@@ -13,7 +13,6 @@
     "rules",
     "mbql",
     "collections",
-    "terraform",
-    "content-as-code"
+    "terraform"
   ]
 }

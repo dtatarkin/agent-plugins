@@ -1,6 +1,6 @@
 ---
 name: metabase
-description: Rules for working with Metabase — query authoring (MBQL vs native SQL), where entities land in collections, and dashboards and questions kept as code with Terraform. Load whenever creating or updating anything in Metabase — questions, dashboards, models, collections — by any mechanism, and before importing, committing or applying Metabase content kept as code.
+description: Rules for working with Metabase — query authoring (MBQL vs native SQL), where entities land in collections, and the Terraform root that holds Metabase content. Load whenever creating or updating anything in Metabase — questions, dashboards, models, collections — by any mechanism, and when writing or changing a Terraform root that declares Metabase content.
 ---
 
 # Metabase rules
@@ -13,8 +13,7 @@ to the change, then follow them.
 |----------|------|
 | Authoring or editing a question or model query (MBQL vs native SQL) | `references/query-language.md` |
 | Creating any entity — choosing which collection it lands in | `references/collections.md` |
-| Importing, changing, committing or applying dashboards and questions kept as code | `references/content-as-code.md` |
-| Writing or changing the Terraform root that holds them — provider, importer, credentials, apply order | `references/terraform-root.md` |
+| Writing or changing the Terraform root that holds Metabase content — provider, importer, credentials, apply order | `references/terraform-root.md` |
 
 If a change spans several topics, read each relevant file. Do not guess at the
 rules — read the file.

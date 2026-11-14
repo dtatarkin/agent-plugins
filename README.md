@@ -15,7 +15,8 @@ Antigravity CLI.
   and tests.
 - `just-rules`: justfile conventions, with hooks that check justfiles as they
   are edited.
-- `metabase-rules`: Metabase queries, collections, and content kept as code.
+- `metabase-rules`: Metabase queries, collections, and the Terraform root for
+  Metabase content.
 - `redis-rules`: distributed locking with Redis.
 - `plugin-rules`: how an agent plugin is authored (rule files, router skills,
   manifests and hooks).
