@@ -40,18 +40,16 @@ It is read every time the code is, so each one pays for its place or goes.
 7. **Docstrings serve the caller, not the implementation.** A public name's
    docstring says what the signature does not: the contract, the units, what
    raises, what a result means. One that repeats the signature in prose —
-   "Return the user's name" over `def user_name(...) -> str` — goes under the
-   deletion test. A private helper needs none unless the test says otherwise.
-   A docstring is written from what the author knows and the code does not
-   show. One derived from reading the code, by a tool or by hand, can say
-   only what the code already says, so a request to document a module is
-   answered name by name under the deletion test, never with a docstring on
-   every name. A module docstring orients: what the module is for, where it
-   sits among its neighbours, what would surprise a reader. It is not the
-   module's specification — a paragraph per field, every rule its validation
-   enforces, what other commands do to its rows — which lives in the spec and
-   in the code that enforces it, and reaches the docstring as a pointer.
-8. **Apply this to what is added or changed.** Existing comments stay as they
+   "Return the user's name" over `def user_name(...) -> str` — fails the
+   deletion test; a private helper needs none unless the test says otherwise.
+   A docstring derived from reading the code can say only what the code
+   says, so a request to document a module is answered name by name under
+   the deletion test, never with a docstring on every name.
+8. **A module docstring orients, it does not specify**: what the module is
+   for, where it sits among its neighbours, what would surprise a reader.
+   Per-field detail and the rules its validation enforces live in the spec
+   and the code, and reach the docstring as a pointer.
+9. **Apply this to what is added or changed.** Existing comments stay as they
    are, in their own language and tone — stripping a file of them is a change
    of its own, made when the user asks for it — and an addition matches the
    file in hand rather than standing out from it.

@@ -3,10 +3,9 @@ paths:
   - "**/*.py"
 ---
 
-# Error handling — recommendations
+# Error handling
 
-Recommendations for signalling failure. Prefer these defaults; deviate when a
-situation genuinely warrants it.
+Defaults: deviate where a case warrants it, and say why beside the code.
 
 1. Signal failure by raising an exception — never by returning it. No error
    sentinels, status codes, `(value, error)` tuples, or `Result`/`Either`

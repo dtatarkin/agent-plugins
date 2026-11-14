@@ -6,10 +6,9 @@ paths:
   - "**/conftest.py"
 ---
 
-# Testing — recommendations
+# Testing
 
-General pytest conventions. Prefer these defaults; deviate when a situation
-genuinely warrants it.
+Defaults: deviate where a case warrants it, and say why beside the code.
 
 1. Prefer pytest with plain `assert`. Pytest rewrites the assertion to show
    both sides on failure, so no `assertEqual` family is needed to get a useful
@@ -22,7 +21,9 @@ genuinely warrants it.
    moto), loading canned responses from a `data/` directory. The code under
    test runs unchanged down to the wire, and tests stay fast and deterministic
    without the network.
-4. Build test objects via callable `<thing>_builder` fixtures (sensible defaults)
-   plus a concrete `<thing>` fixture; register fixture modules via `pytest_plugins`,
-   kept in a `fixtures/` directory. A test then states only the fields it is
-   about, and every test file shares the same builders without importing them.
+4. Build test objects via callable `<thing>_builder` fixtures (sensible
+   defaults) plus a concrete `<thing>` fixture, kept in modules under a
+   `fixtures/` directory. A test then states only the fields it is about.
+5. Register those modules in `pytest_plugins` in the top-level `conftest.py`,
+   and nowhere else: pytest refuses `pytest_plugins` in a nested conftest.
+   Every test file then shares the same builders without importing them.

@@ -3,6 +3,9 @@ paths:
   - "**/*.py"
   - "**/*.sh"
   - "**/*.bash"
+  - "**/.github/workflows/*.yml"
+  - "**/.github/workflows/*.yaml"
+  - "**/.gitlab-ci.yml"
 ---
 
 # Scripts — Python, not shell
@@ -25,8 +28,10 @@ where it can grow.
    be, and say in a comment why it is shell.
 4. **A script's arguments follow the CLI conventions** (`cli.md`): `typer`,
    declared wherever the repository declares its scripts' dependencies. A
-   script run by the bare interpreter, in a repository with no environment to
-   declare a dependency in, has the standard library alone — that is the
-   zero-dependency constraint under which `argparse` is allowed. Once the
-   repository declares its scripts' dependencies, the script takes `typer`
-   like any other CLI.
+   script has the standard library alone when it runs by the bare
+   interpreter, in a repository with no environment to declare a dependency
+   in, or when it must run before that environment exists, such as a guard
+   that fails closed in a fresh clone; say so in its docstring. That is the
+   zero-dependency constraint under which `argparse` is allowed. Any other
+   script, once the repository declares its scripts' dependencies, takes
+   `typer` like any other CLI.
