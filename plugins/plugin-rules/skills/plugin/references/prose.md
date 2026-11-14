@@ -5,7 +5,8 @@ paths:
 
 # Tool-neutral, consumer-free prose
 
-Binds conventions plugins only; a plugin that operates a tool is not held to it.
+Binds conventions plugins only — plugins whose skills carry rules for an
+agent to follow; a plugin whose skills operate a tool is not held to it.
 
 - **Write prose that reads correctly outside any specific agent tool.** A rule
   file outlives the host it was first loaded in, and is read in hosts its

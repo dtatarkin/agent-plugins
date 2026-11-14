@@ -5,7 +5,8 @@ paths:
 
 # Declaring the paths a rule file governs
 
-Binds conventions plugins only; a plugin that operates a tool is not held to it.
+Binds conventions plugins only — plugins whose skills carry rules for an
+agent to follow; a plugin whose skills operate a tool is not held to it.
 
 - **Attachment on touch is optional.** A plugin that marks no rule file keeps
   router-only delivery, and a rule file without `paths:` does not attach.

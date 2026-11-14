@@ -5,7 +5,8 @@ paths:
 
 # Brief rules, split by topic
 
-Binds conventions plugins only; a plugin that operates a tool is not held to it.
+Binds conventions plugins only — plugins whose skills carry rules for an
+agent to follow; a plugin whose skills operate a tool is not held to it.
 
 - **Cover a single topic per file, stated tersely**: imperatives over prose,
   no throat-clearing. Rule files are loaded into an agent's context on demand,

@@ -1,6 +1,9 @@
 ---
 paths:
   - "**/hooks/hooks.json"
+  - "**/.claude-plugin/plugin.json"
+  - "plugin.json"
+  - "**/plugins/*/plugin.json"
 ---
 
 # Plugin hooks
@@ -8,8 +11,10 @@ paths:
 Binds every plugin that ships hooks, conventions or not.
 
 - **Declare a plugin's hooks in `hooks/hooks.json` at its root**, and nowhere
-  else. Hooks declared there run only in projects where the plugin is enabled,
-  their subagents included, and in no other project.
+  else: not inline in a manifest, not at another path. One file is then the
+  whole of what the plugin runs, for a reader and for a check. Hooks declared
+  there run only in projects where the plugin is enabled, their subagents
+  included, and in no other project.
 - **Resolve each hook command to a script inside the plugin, or to a console
   script the plugin's own repository installs.** Anything else may be missing
   on the machine that runs it.

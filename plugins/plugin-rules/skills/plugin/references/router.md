@@ -6,7 +6,8 @@ paths:
 
 # One thin router skill per domain
 
-Binds conventions plugins only; a plugin that operates a tool is not held to it.
+Binds conventions plugins only — plugins whose skills carry rules for an
+agent to follow; a plugin whose skills operate a tool is not held to it.
 
 - **Ship exactly one router skill per domain.** Never give a topic its own
   skill: a new topic lands as a new `references/<topic>.md` beside the router,

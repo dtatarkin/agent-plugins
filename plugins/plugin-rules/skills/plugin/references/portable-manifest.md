@@ -1,6 +1,7 @@
 ---
 paths:
-  - "**/plugin.json"
+  - "plugin.json"
+  - "**/plugins/*/plugin.json"
   - "**/.claude-plugin/plugin.json"
 ---
 

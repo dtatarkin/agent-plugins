@@ -6,7 +6,8 @@ paths:
 
 # One canonical copy of each rule
 
-Binds conventions plugins only; a plugin that operates a tool is not held to it.
+Binds conventions plugins only — plugins whose skills carry rules for an
+agent to follow; a plugin whose skills operate a tool is not held to it.
 
 - **Keep the text of a rule in exactly one topic file**,
   `skills/<domain>/references/<topic>.md` in its plugin, beside the domain's

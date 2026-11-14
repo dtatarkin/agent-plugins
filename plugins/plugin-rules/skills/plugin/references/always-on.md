@@ -5,7 +5,8 @@ paths:
 
 # A scoped rule file never widens into an always-on rule
 
-Binds conventions plugins only; a plugin that operates a tool is not held to it.
+Binds conventions plugins only — plugins whose skills carry rules for an
+agent to follow; a plugin whose skills operate a tool is not held to it.
 
 A harness loads a rule file without path scope, and anything a scoped file
 imports, into every session unconditionally. One malformed file therefore
