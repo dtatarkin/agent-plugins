@@ -25,9 +25,9 @@ situation genuinely warrants it.
    changes verbosity or output per deployment without a code change.
 
 5. Use the canonical implementation rather than writing another:
-   `biased.logging.configure_logging`, applied once per entrypoint and driven
-   by `LoggingConfig` (`LOG_LEVEL`, `LOG_FORMATTER`, `LOG_LEVELS__<logger>`,
-   `LOG_COLORS`).
+   `biased.logging.configure.configure_logging`, applied once per
+   entrypoint and driven by `LoggingConfig` (`LOG_LEVEL`, `LOG_FORMATTER`,
+   `LOG_LEVELS__<logger>`, `LOG_COLORS`).
 
 6. A service that needs other defaults subclasses `LoggingConfig` and
    overrides the field defaults. It does not pass them as keyword arguments:

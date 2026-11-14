@@ -1,7 +1,7 @@
 {
   "name": "logging-rules",
   "description": "Python logging conventions — constant event-name messages, structured context, error and level usage at call sites, plus one central structlog configuration. Independent of web framework.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": { "name": "Dmitry Tatarkin", "email": "tatarkin@gmail.com" },
   "keywords": ["python", "logging", "structlog", "conventions", "rules", "patterns"]
 }
