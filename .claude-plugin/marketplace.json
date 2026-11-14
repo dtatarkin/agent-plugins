@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "python-rules",
-      "description": "General Python conventions and patterns — typing, configuration, command-line interfaces, scripts (Python, not shell), error handling, services, dependency injection, testing, file organization, comments. Framework-independent. Loaded only when Python code is touched.",
+      "description": "General Python conventions and patterns — typing, configuration, command-line interfaces, scripts (Python, not shell), error handling, services, dependency injection, testing, file organization, comments. Framework-independent.",
       "author": {
         "name": "Dmitry Tatarkin"
       },
@@ -73,7 +73,7 @@
     },
     {
       "name": "redis-rules",
-      "description": "Redis usage patterns — distributed locking with redis-py's Lock (acquire/release, TTL, key naming, worker-task contention). Loaded only when Redis coordination code is touched.",
+      "description": "Redis usage patterns — distributed locking with redis-py's Lock (TTL, release, eviction, worker-task contention) and hierarchical key naming. Loaded only when Redis locking or key-naming code is touched.",
       "author": {
         "name": "Dmitry Tatarkin"
       },
