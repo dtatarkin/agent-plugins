@@ -1,13 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "logging-rules",
-  "version": "0.1.0",
-  "description": "Logging conventions — event-name messages, structured context, error and level usage at call sites, plus centralized configuration. Framework-independent. Loaded only when logging code is touched.",
+  "version": "0.2.0",
+  "description": "Python logging conventions — constant event-name messages, structured context, error and level usage at call sites, plus one central structlog configuration. Independent of web framework.",
   "author": {
     "name": "Dmitry Tatarkin",
     "email": "tatarkin@gmail.com"
   },
   "keywords": [
+    "python",
     "logging",
     "structlog",
     "conventions",

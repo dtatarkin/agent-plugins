@@ -1,6 +1,6 @@
 ---
 name: logging
-description: Logging conventions — call-site style (event-name messages, structured context, error and level usage) and centralized configuration. Load when adding or changing log calls or logging setup, independent of framework.
+description: Python logging conventions — call-site style (constant event names, structured context, error and level usage) and central structlog configuration. Load when adding or changing log calls or logging setup in Python code, whatever the framework.
 ---
 
 # Logging rules
@@ -20,4 +20,5 @@ Some topics live in other domains, and this router points rather than repeats:
 |------------------|------|
 | Validating the env vars that drive logging setup | `python-rules:python` → `references/config.md` |
 
-If a change spans both, read each file. Do not guess at the rules — read the file.
+If a change spans several topics, read each relevant file. Do not guess at the
+rules — read the file.
