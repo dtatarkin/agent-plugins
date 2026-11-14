@@ -84,9 +84,11 @@ tool the standard retires; a house hook missing a canonical argument, filter
 or stage; a local hook in the form the lockfile signal rules out, and a hook
 of a tool the standard hosts where no lockfile is tracked — the Ansible linter
 and the first scanner — local where it owes the hosted form or hosted where it
-owes the runner form; a manifest
-check ordered before the parse that writes its manifest; and a hook
-repository pinned by commit hash or on the moving major tag.
+owes the runner form; a hosted Ansible linter that does not state its
+interpreter; a manifest check ordered before the parse that writes its
+manifest; and a hook repository pinned by commit hash or on the moving major
+tag. It SHALL ask for `require_serial: true` only on a hook the topics make
+serial, and SHALL NOT report one stated elsewhere.
 
 #### Scenario: A hook of the set is absent
 
@@ -122,8 +124,9 @@ repository pinned by commit hash or on the moving major tag.
 
 #### Scenario: A whole-program check is handed the file list
 
-- **WHEN** a type checker, a Terraform hook, a scanner or a web type check
-  lacks `pass_filenames: false` or its type or path filter
+- **WHEN** a type checker, a Terraform hook, a scanner, a web type check or
+  the Claude manifest validator lacks `pass_filenames: false` or its type or
+  path filter
 - **THEN** the checker reports it
 
 #### Scenario: A network check blocks
@@ -188,14 +191,32 @@ repository pinned by commit hash or on the moving major tag.
 - **AND** it does not ask that check to run on every invocation, because the
   check is handed the manifests it validates
 
+#### Scenario: A hosted Ansible linter takes upstream's interpreter
+
+- **WHEN** the hosted Ansible linter states no `language_version`
+- **THEN** the checker reports the hook, naming the key it owes
+
+#### Scenario: The SQL fixer runs in parallel batches
+
+- **WHEN** the SQL fixer lacks `require_serial: true`
+- **THEN** the checker reports the hook, naming the key
+
+#### Scenario: Serial is stated where the topics do not ask for it
+
+- **WHEN** the web linter, the web formatter or the Ansible linter states
+  `require_serial: true`, or omits it
+- **THEN** the checker reports nothing for the key
+
 ### Requirement: The linter configuration files are checked
 
 Over each linter's own configuration file the checker SHALL report: a file
 the standard prescribes for a derived set that is absent; a house value that
 is absent or different, including the values the Python project file carries
-for the Python linter and the lockfile cooldown; and a repository-wide
-disable in the shell checker's file. It SHALL read the Python project file
-for those values although no topic attaches on it.
+for the Python linter, the lockfile cooldown and the two type checkers in a
+dependency group; and a repository-wide disable in the shell checker's file.
+It SHALL find a linter's configuration under every name and project-file
+table the linter itself reads, and SHALL read the Python project file for
+those values although no topic attaches on it.
 
 #### Scenario: A linter's file is absent
 
@@ -221,6 +242,20 @@ for those values although no topic attaches on it.
 
 - **WHEN** the shell checker's file carries a disable directive
 - **THEN** the checker reports it
+
+#### Scenario: A linter's configuration sits under another name it reads
+
+- **WHEN** the markdown linter's configuration is `rumdl.toml`,
+  `.config/rumdl.toml` or a `[tool.rumdl]` table of the Python project file,
+  or the spelling checker's is `typos.toml` or a `[tool.typos]` table
+- **THEN** the checker reports no absent file, and reads the house values
+  from that configuration
+
+#### Scenario: A type checker is missing from the development group
+
+- **WHEN** a repository tracking a Python lockfile carries ty but not mypy in
+  any dependency group
+- **THEN** the checker reports mypy as absent from the development group
 
 ### Requirement: What belongs to the project is not checked
 
