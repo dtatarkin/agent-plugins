@@ -1,12 +1,9 @@
 """The ratchet: a baseline before the context's first edit, and afterwards
 only what that context introduced.
 
-The first sequence replays the hook spike's `real-lint-noattach` run of
-2026-09-11 verbatim — the legacy file it started from, the edit that added
-`test` and `release`, and the follow-up that fixed them. The prototype
-reported four findings after the first edit and stayed silent after the
-second. The rules have moved since: a two-line body is now a command or two,
-so `release` keeps it, and three of the four findings remain.
+The first sequence edits a file whose recipes already break rules: one edit
+adds `test` and `release` with violations of their own, and a second fixes
+them. Only the added recipes are reported, and nothing after the fix.
 """
 
 from collections.abc import Callable
@@ -53,8 +50,9 @@ release:
 """
 )
 
-# What the spike's prototype reported after the first edit, less what the rules dropped.
-SPIKE_FINDINGS = [
+# What the first edit introduces. `release`'s two-line body is a command or
+# two, not a script, so only its help is reported.
+FIRST_EDIT_FINDINGS = [
     ("release", "doc-attr"),
     ("test", "doc-attr"),
     ("test", "splat"),
@@ -72,8 +70,8 @@ def _reported(answer: JsonObject | None) -> list[str]:
     return [line.strip() for line in _context(answer).splitlines()[1:]]
 
 
-class TestSpikeSequence:
-    def test_the_spike_findings_after_the_first_edit(
+class TestEditSequence:
+    def test_the_findings_of_the_first_edit(
         self,
         justfile_tree_builder: Callable[..., Path],
         hook_builder: Callable[..., JsonObject | None],
@@ -83,8 +81,8 @@ class TestSpikeSequence:
         assert hook_builder("PreToolUse", path=path) is None
         path.write_text(FIRST_EDIT)
         reported = _reported(hook_builder("PostToolUse", path=path))
-        assert len(reported) == len(SPIKE_FINDINGS)
-        for recipe, rule in SPIKE_FINDINGS:
+        assert len(reported) == len(FIRST_EDIT_FINDINGS)
+        for recipe, rule in FIRST_EDIT_FINDINGS:
             assert any(line.startswith(f"justfile  {recipe}  {rule}:") for line in reported)
 
     def test_the_legacy_recipes_are_not_reported(
@@ -191,7 +189,7 @@ class TestBaseline:
         path.write_text(FIRST_EDIT)
         # A second PreToolUse must not adopt the damage as the new baseline.
         hook_builder("PreToolUse", path=path)
-        assert len(_reported(hook_builder("PostToolUse", path=path))) == len(SPIKE_FINDINGS)
+        assert len(_reported(hook_builder("PostToolUse", path=path))) == len(FIRST_EDIT_FINDINGS)
 
     def test_another_context_keeps_its_own_baseline(
         self,
@@ -218,7 +216,7 @@ class TestBaseline:
         path.write_text(FIRST_EDIT)
         hook_builder("PostToolUse", path=path)
         # The session ends and is resumed: same id, same state, still new.
-        assert len(_reported(hook_builder("PostToolUse", path=path))) == len(SPIKE_FINDINGS)
+        assert len(_reported(hook_builder("PostToolUse", path=path))) == len(FIRST_EDIT_FINDINGS)
 
 
 class TestFileFilter:

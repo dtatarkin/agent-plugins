@@ -68,7 +68,7 @@ def read_toml(path: Path) -> JsonObject:
 
 
 def first_existing(root: Path, names: Sequence[str]) -> Path | None:
-    """The first of `names` present at the root."""
+    """The file a tool reads when `names` is given in the order it tries them."""
     return next((root / name for name in names if (root / name).is_file()), None)
 
 

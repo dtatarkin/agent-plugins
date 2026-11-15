@@ -4,9 +4,8 @@ A finding names a rule id, a one-line fix, and the `just-rules` topic file
 holding the rationale, which is the only copy of it. Nothing resolves that
 citation at runtime: the checker formats a path and the agent goes looking, so
 a renamed topic, or a rule quietly dropped from a file it still cites, leaves
-findings pointing at text that no longer says what they claim. The four cited
-files were split out of one document in a single change — exactly when such a
-pointer rots. This test is what notices.
+findings pointing at text that no longer says what they claim. This test is
+what notices.
 
 Existence is the cheap half. The substantive half is that the file still
 *states* the rule, so the evidence below is scoped: the tokens of one rule must

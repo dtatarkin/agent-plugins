@@ -2,8 +2,6 @@ from typing import NamedTuple
 
 
 class Hit(NamedTuple):
-    """A match found on a line."""
-
     line: int  # 1-based
     text: str
 

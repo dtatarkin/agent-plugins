@@ -4,7 +4,7 @@ The plugins must run where their checker is not installed: every edit and
 turn-end hook then exits quietly, and one notice at session start says what is
 off. The guard is what makes that so, and it also hides the tool name from
 `test_hook_manifests.py`, which sees only the guard as the `command`. This
-test checks the tool that now sits in `args` instead.
+test checks the tool the guard is handed in `args`.
 """
 
 import json

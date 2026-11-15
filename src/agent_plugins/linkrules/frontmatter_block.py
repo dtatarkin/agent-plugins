@@ -1,5 +1,6 @@
 def frontmatter_block(text: str) -> str | None:
-    """The frontmatter block, or None when the file opens with anything else."""
+    """The text between the opening and closing `---` lines, or None when the
+    file does not open with one or never closes it."""
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         return None

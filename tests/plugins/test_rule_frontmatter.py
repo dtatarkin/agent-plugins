@@ -49,8 +49,8 @@ def frontmatter_violations(text: str) -> list[str]:
     ):
         violations.append("`paths:` is not a non-empty list of globs")
 
-    # An import is written as a line opening with `@<path>`; the estate's rule
-    # files are prose, so a line-leading `@` is an import and nothing else.
+    # An import is written as a line opening with `@<path>`; rule files are
+    # prose, so a line-leading `@` is an import and nothing else.
     imports = [
         line.strip()
         for line in text.splitlines()

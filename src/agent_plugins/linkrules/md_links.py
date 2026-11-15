@@ -2,5 +2,5 @@ import glob
 
 
 def md_links(dest: str) -> list[str]:
-    """Every `*.md` entry of the rules directory, sorted."""
+    """Sorted, so a run removes and reports links in a stable order."""
     return sorted(glob.glob(f"{glob.escape(dest)}/*.md"))

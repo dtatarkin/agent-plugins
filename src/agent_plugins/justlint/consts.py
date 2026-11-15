@@ -43,7 +43,7 @@ MODULE_SUFFIX = ".just"
 #
 # `sops exec-env` is the second family, and `sops-exec-env` catches a project
 # recipe of that name wrapping it (`just sops-exec-env <file> '<command>'`),
-# which is how the estate actually spells it.
+# the form a project that keeps its secrets in sops calls it through.
 NESTED_SHELL_COMMANDS = ("git submodule foreach", "sops exec-env", "sops-exec-env")
 
 # What an interpolation contributes when the literal text around it is read.

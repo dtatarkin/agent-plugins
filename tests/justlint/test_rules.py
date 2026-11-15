@@ -1,5 +1,5 @@
 """One violating and one compliant justfile per rule id, checked through
-`just`'s own parse — the checks of design Decision 5.
+`just`'s own parse.
 
 Each case is the smallest file that breaks exactly one rule, so a finding that
 leaks into a neighbouring case fails here rather than in the audit.
@@ -34,7 +34,6 @@ CASES: dict[RuleId, tuple[str, str]] = {
     ),
 }
 
-# `private-prefix` has two directions, and the estate has only the first today.
 PRIVATE_PREFIX_CASES = {
     "underscore without the attribute": "_run:\n    echo hi\n",
     "attribute without the underscore": "[private]\nrun:\n    echo hi\n",
@@ -57,8 +56,8 @@ FOREACH_EXEMPT = (
 FOREACH_OUTSIDE_QUOTES = (
     '[doc("Status")]\nstatus *args="--recursive":\n    git submodule status {{ args }}\n'
 )
-# The same exemption through the other allowlisted family, written the way the
-# estate writes it: single quotes, and a project recipe wrapping `sops exec-env`.
+# The same exemption through the other allowlisted family: single quotes, and
+# a project recipe wrapping `sops exec-env`.
 SOPS_EXEMPT = (
     '[doc("Load")]\nload *flags:\n'
     "    just sops-exec-env alpaca.sops.env.yaml 'uv run python -m pipelines.alpaca {{ flags }}'\n"
