@@ -27,3 +27,10 @@ Defaults: deviate where a case warrants it, and say why beside the code.
 5. Register those modules in `pytest_plugins` in the top-level `conftest.py`,
    and nowhere else: pytest refuses `pytest_plugins` in a nested conftest.
    Every test file then shares the same builders without importing them.
+6. Give `tests/` no `__init__.py`, and run pytest with
+   `--import-mode=importlib` and the rootdir on `pythonpath`. Mirrored suites
+   share basenames such as `test_cli.py`, which the default import mode
+   refuses without package markers; importlib mode imports each file under a
+   unique name, and the rootdir on the path keeps the `pytest_plugins` entries
+   importable. A test file then cannot import another, so shared code lives
+   in `fixtures/`.
