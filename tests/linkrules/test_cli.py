@@ -1,26 +1,27 @@
-"""Tests for `scripts/link-rules`, the opt-in linking of scoped rule files.
+"""Tests for the linker, the opt-in linking of scoped rule files.
 
-Each test runs the copy of the script the `link_setup` fixture places in a
-throwaway repository. The last test runs the real script over the real tree,
-into a throwaway configuration directory.
+Each test runs the CLI the `link_setup` fixture builds for a throwaway clone.
+The last tests run the real module over the real tree, into a throwaway
+configuration directory.
 """
 
-import ast
 import os
 import subprocess
-import sys
+import tomllib
 from pathlib import Path
 
 import pytest
 
-from tests.fixtures.scripts.link_rules import (
+from agent_plugins.linkrules.clone_root import clone_root
+from agent_plugins.linkrules.declares_paths import declares_paths
+from agent_plugins.linkrules.errors import NotAClone
+from tests.fixtures.linkrules.tree import (
     NO_FRONTMATTER,
+    PACKAGE,
     SCOPED,
-    SCRIPT,
     Setup,
-    run_script,
+    run_module,
 )
-from tests.plugins.test_rule_frontmatter import declares_paths, shape_violations
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -47,32 +48,6 @@ def snapshot(directory: Path) -> dict[str, str]:
         else f"file:{entry.read_text()}"
         for entry in directory.iterdir()
     }
-
-
-# A shim run first on PATH as `python3`: the real interpreter, reporting 3.11,
-# running the script as `__main__`.
-OLD_PYTHON_SHIM = """#!/bin/sh
-exec {python} -c '
-import runpy, sys
-sys.version_info = (3, 11, 0, "final", 0)
-script = sys.argv[1]
-sys.argv = sys.argv[1:]
-runpy.run_path(script, run_name="__main__")
-' "$@"
-"""
-
-
-EDGE_CASES = {
-    "no-frontmatter": "# Rules\n",
-    "no-paths": "---\ntitle: x\n---\n",
-    "paths-after-close": "---\ntitle: x\n---\npaths: x\n",
-    "paths-then-key": '---\npaths:\n  - "x"\ntitle: y\n---\n',
-    "indented-paths": '---\n  paths:\n    - "x"\n---\n',
-    "crlf": '---\r\npaths:\r\n  - "x"\r\n---\r\n',
-    "trailing-space": '--- \npaths:\n  - "x"\n---\n',
-    "unclosed": '---\npaths:\n  - "x"\n',
-    "canonical": '---\npaths:\n  - "x"\n---\n',
-}
 
 
 class TestLinking:
@@ -295,7 +270,7 @@ class TestUnlink:
 
 
 class TestOptIn:
-    """Linking is opt-in and Claude Code only."""
+    """Linking is opt-in, Claude Code only, and runs from a clone."""
 
     def test_a_plugin_is_installed(self) -> None:
         """No plugin ships the script and nothing in a plugin invokes it."""
@@ -305,39 +280,37 @@ class TestOptIn:
         invoking = [
             path
             for path in plugins.rglob("*")
-            if path.is_file() and "link-rules" in path.read_text(errors="replace")
+            if path.is_file()
+            and any(
+                name in path.read_text(errors="replace")
+                for name in ("link-rules", "agent_plugins.linkrules")
+            )
         ]
         assert invoking == []
 
+    def test_the_package_is_installed_as_a_tool(self) -> None:
+        project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
+        scripts = project["project"].get("scripts", {})
+        assert "link-rules" not in scripts
+        assert not [t for t in scripts.values() if t.startswith("agent_plugins.linkrules")]
 
-class TestInterpreter:
-    def test_the_interpreter_is_too_old(self, link_setup: Setup, tmp_path: Path) -> None:
-        shim_dir = tmp_path / "shim"
-        shim_dir.mkdir()
-        shim = shim_dir / "python3"
-        shim.write_text(OLD_PYTHON_SHIM.format(python=sys.executable))
-        shim.chmod(0o755)
+    def test_run_outside_a_clone(self, link_setup: Setup, tmp_path: Path) -> None:
+        """An installation with no `plugins/` tree beside the package refuses to run."""
+        installed = tmp_path / "site-packages"
+        (installed / PACKAGE).mkdir(parents=True)
+        with pytest.raises(NotAClone):
+            clone_root(installed / PACKAGE / "__main__.py")
 
-        result = link_setup.run(
-            env={
-                "PATH": f"{shim_dir}{os.pathsep}{os.environ['PATH']}",
-                "HOME": str(link_setup.home),
-                "CLAUDE_CONFIG_DIR": str(link_setup.config),
-            }
-        )
+        (link_setup.repo / "plugins").rename(link_setup.repo / "elsewhere")
+        result = link_setup.run()
 
         assert result.returncode == 2
-        assert result.stderr == "link-rules: needs python3 3.12 or later\n"
-        assert result.stdout == ""
+        assert "run it from a clone" in result.stderr
         assert not link_setup.config.exists()
-
-    def test_the_script_parses_as_python_39(self) -> None:
-        """An older python3 must reach the version check, not a syntax error."""
-        ast.parse(SCRIPT.read_text(), filename=str(SCRIPT), feature_version=(3, 9))
 
 
 class TestArguments:
-    @pytest.mark.parametrize("args", [("--bogus",), ("alpha-rules", "--unlink"), ("-x",)])
+    @pytest.mark.parametrize("args", [("--bogus",), ("-x",)])
     def test_an_unknown_option(self, link_setup: Setup, args: tuple[str, ...]) -> None:
         result = link_setup.run(*args)
 
@@ -349,29 +322,8 @@ class TestArguments:
         result = link_setup.run(flag)
 
         assert result.returncode == 0
-        assert result.stdout.startswith("usage: link-rules")
+        assert result.stdout.startswith("Usage: link-rules")
         assert not link_setup.config.exists()
-
-
-class TestDetection:
-    """The script's line-based detection agrees with the contract's YAML reading on
-    every file the contract's shape check passes.
-    """
-
-    @pytest.mark.parametrize("case", sorted(EDGE_CASES))
-    def test_detection_agrees_with_the_contract(self, link_setup: Setup, case: str) -> None:
-        text = EDGE_CASES[case]
-        path = link_setup.rule_file("edge-rules", case)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(text.encode())
-
-        result = link_setup.run("edge-rules")
-
-        assert result.returncode == 0, result.stderr
-        script_links = linked(result) == {f"edge-rules--{case}.md"}
-        if shape_violations(text):
-            return  # the contract test fails the file before it can be committed
-        assert script_links == declares_paths(text)
 
 
 class TestRealTree:
@@ -380,7 +332,7 @@ class TestRealTree:
         home = tmp_path / "home"
         home.mkdir()
 
-        result = run_script(SCRIPT, env={"HOME": str(home), "CLAUDE_CONFIG_DIR": str(config)})
+        result = run_module(env={"HOME": str(home), "CLAUDE_CONFIG_DIR": str(config)})
 
         assert result.returncode == 0, result.stderr
         links = list((config / "rules").iterdir())

@@ -75,17 +75,19 @@ agent through its skill.
 
 From your clone of this repository, link every scoped rule file into
 `~/.claude/rules`, one symbolic link per file named `<plugin>--<topic>.md`.
-The script needs `python3` 3.12 or later on `PATH` and no virtual
-environment; with an older `python3` it changes nothing and exits 2:
+The command needs `uv` on `PATH`, which supplies the Python it runs on. It
+links the clone it runs from; run from anywhere without a `plugins/` tree
+beside it, such as an installed copy of the package, it changes nothing and
+exits 2:
 
 ```sh
-scripts/link-rules
+uv run python -m agent_plugins.linkrules
 ```
 
 Name plugins to link only theirs:
 
 ```sh
-scripts/link-rules lint-rules just-rules
+uv run python -m agent_plugins.linkrules lint-rules just-rules
 ```
 
 The links point into the clone, so a `git pull` updates the rules in place.
@@ -96,15 +98,18 @@ prints nothing.
 To opt out, remove the links, all of them or those of the named plugins:
 
 ```sh
-scripts/link-rules --unlink
-scripts/link-rules --unlink lint-rules
+uv run python -m agent_plugins.linkrules --unlink
+```
+
+```sh
+uv run python -m agent_plugins.linkrules --unlink lint-rules
 ```
 
 Unlink before moving or deleting the clone; a link left behind dangles, and
 Claude Code ignores it.
 
 When `CLAUDE_CONFIG_DIR` is set, the links go to `$CLAUDE_CONFIG_DIR/rules`
-instead. The script never replaces a file or a link it did not make: when one
+instead. The command never replaces a file or a link it did not make: when one
 already holds a name it would use, it leaves it, says so, and exits 1 once the
 rest is linked.
 
@@ -141,10 +146,14 @@ list, every commit fails. Constructs that a POSIX extended regular expression
 reads differently are refused, and the guard names the line so you can rewrite
 it: a bracket expression such as `[[:alpha:]]` (write `[A-Za-z]`), `[[.x.]]`
 or `[[=x=]]`; `\<` and `\>` (write `\b`); and `` \` `` and `\'` (write `\A` and
-`\Z`). The guard needs `python3` 3.12 or later on `PATH`.
+`\Z`). The guard runs through `uv`, like the other hooks, so `uv` must be on
+`PATH`; without it the hook cannot start and the commit fails.
 
-`scripts/check-private-names --history` runs the same check over every commit
-reachable from any ref.
+To run the same check over every commit reachable from any ref:
+
+```sh
+uv run python -m agent_plugins.privatenames --history
+```
 
 ## Licence
 

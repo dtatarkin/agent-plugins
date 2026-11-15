@@ -8,6 +8,6 @@ pytest_plugins = [
     "tests.fixtures.justlint.trees",
     "tests.fixtures.lintlint.trees",
     "tests.fixtures.lintlint.scenarios",
-    "tests.fixtures.scripts.check_private_names",
-    "tests.fixtures.scripts.link_rules",
+    "tests.fixtures.privatenames.repo",
+    "tests.fixtures.linkrules.tree",
 ]

@@ -14,30 +14,13 @@ from pathlib import Path
 import pytest
 from ruamel.yaml import YAML
 
+from agent_plugins.linkrules.declares_paths import declares_paths
+from agent_plugins.linkrules.frontmatter_block import frontmatter_block
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RULE_FILES = sorted(REPO_ROOT.glob("plugins/*/skills/*/references/*.md"))
 
 _yaml = YAML(typ="safe")
-
-
-def _frontmatter(text: str) -> str | None:
-    """The frontmatter block, or None when the file opens with anything else."""
-    lines = text.splitlines()
-    if not lines or lines[0].strip() != "---":
-        return None
-    for index, line in enumerate(lines[1:], start=1):
-        if line.strip() == "---":
-            return "\n".join(lines[1:index])
-    return None
-
-
-def declares_paths(text: str) -> bool:
-    """Whether the file is scoped — the condition for attaching it on touch."""
-    block = _frontmatter(text)
-    if block is None:
-        return False
-    loaded = _yaml.load(io.StringIO(block))
-    return isinstance(loaded, dict) and "paths" in loaded
 
 
 def frontmatter_violations(text: str) -> list[str]:
@@ -48,7 +31,7 @@ def frontmatter_violations(text: str) -> list[str]:
     """
     if not declares_paths(text):
         return []
-    block = _frontmatter(text)
+    block = frontmatter_block(text)
     assert block is not None
     loaded = _yaml.load(io.StringIO(block))
 
@@ -82,10 +65,10 @@ def frontmatter_violations(text: str) -> list[str]:
 def shape_violations(raw: str) -> list[str]:
     """Violations of the one written shape a frontmatter takes.
 
-    `raw` keeps its line endings. A line-based reader (`scripts/link-rules`)
-    sees the frontmatter a YAML reader sees only when the delimiters are
-    exactly `---`, the block is closed, and `paths:` starts its line; a file
-    in any other shape could be scoped to one reader and not the other.
+    `raw` keeps its line endings. A line-based reader sees the frontmatter a
+    YAML reader sees only when the delimiters are exactly `---`, the block is
+    closed, and `paths:` starts its line; a file in any other shape could be
+    scoped to one reader and not the other.
     """
     lines = raw.split("\n")
     if lines[0].strip() != "---":

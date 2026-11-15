@@ -1,4 +1,4 @@
-"""A throwaway repository for `scripts/check-private-names` to guard.
+"""A throwaway repository for the private-names guard to guard.
 
 The repository lives under `tmp_path` and names only synthetic `zzq-` patterns.
 It never reads the real list: `HOME` and `AGENT_PLUGINS_PRIVATE_NAMES` point at
@@ -8,13 +8,15 @@ git variables nor the committer's git configuration leak in.
 
 import os
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-GUARD = REPO_ROOT / "scripts" / "check-private-names"
+# The interpreter running the tests has the package installed (editable), so
+# it finds the guard with nothing in the environment but PATH.
+GUARD = [sys.executable, "-m", "agent_plugins.privatenames"]
 
 # A comment and an empty line around one pattern.
 LIST = "# qqcomment\n\nzzq-[a-z]+\n"
@@ -51,7 +53,7 @@ class Repo:
         """Run the guard; NAMES overrides the list, USE_LIST=False unsets the variable."""
         chosen = names if names is not None else (self.list if use_list else None)
         return subprocess.run(
-            [str(GUARD), *args],
+            [*GUARD, *args],
             cwd=self.root,
             env=self.env(chosen),
             capture_output=True,

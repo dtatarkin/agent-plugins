@@ -1,17 +1,21 @@
-"""Tests for `scripts/check-private-names` against the private-names-guard spec.
+"""Tests for the private-names guard against the private-names-guard spec.
 
 Each test drives the guard as a black box in the throwaway repository the
 `guard_repo` fixture builds, with synthetic `zzq-` names only.
 """
 
 import re
+import tomllib
 from pathlib import Path
+from typing import Any
 
 import pytest
+from ruamel.yaml import YAML
 
-from tests.fixtures.scripts.check_private_names import LIST, Repo
+from tests.fixtures.privatenames.repo import LIST, Repo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+MODULE = "agent_plugins.privatenames"
 FALLBACK = ".config/agent-plugins/private-names"
 SCISSORS = "# ------------------------ >8 ------------------------"
 
@@ -227,10 +231,18 @@ class TestStaged:
         assert guard_repo.guard().returncode == 0
         assert guard_repo.guard("--").returncode == 0
 
+    def test_a_path_after_the_separator_is_a_path(self, guard_repo: Repo) -> None:
+        """The hook hands paths after `--`, so one starting with `-` stays a path."""
+        guard_repo.write("-zzq-dash.txt", "nothing\n")
+        guard_repo.stage("-zzq-dash.txt")
+        result = guard_repo.guard("--", "-zzq-dash.txt")
+        assert result.returncode == 1
+        assert result.stdout == "-zzq-dash.txt: path matches: zzq-dash\n"
+
     def test_an_unknown_option_cannot_run(self, guard_repo: Repo) -> None:
         result = guard_repo.guard("--bogus")
         assert result.returncode == 2
-        assert "unknown option '--bogus'" in result.stderr
+        assert "No such option: --bogus" in result.stderr
 
 
 class TestMessage:
@@ -261,7 +273,41 @@ class TestInstall:
             path = REPO_ROOT / name
             files = [path] if path.is_file() else (p for p in path.rglob("*") if p.is_file())
             for file in files:
-                assert "check-private-names" not in file.read_text(errors="replace"), file
+                text = file.read_text(errors="replace")
+                assert "check-private-names" not in text, file
+                assert MODULE not in text, file
+
+
+def guard_hooks() -> list[dict[str, Any]]:
+    """The hooks that run the guard on a commit, as the configuration declares them."""
+    config = YAML(typ="safe").load(REPO_ROOT / ".pre-commit-config.yaml")
+    hooks = [hook for repo in config["repos"] for hook in repo["hooks"]]
+    # A hosted hook takes its entry from its manifest and declares none here.
+    return [
+        hook
+        for hook in hooks
+        if "check-private-names" in hook.get("entry", "") or MODULE in hook.get("entry", "")
+    ]
+
+
+class TestEnvironment:
+    """The guard runs in the project environment and fails closed when it cannot start."""
+
+    def test_the_hooks_run_the_guard_through_the_runner(self) -> None:
+        hooks = guard_hooks()
+        assert {hook["id"] for hook in hooks} == {
+            "check-private-names",
+            "check-private-names-message",
+        }
+        for hook in hooks:
+            assert hook["entry"].startswith(f"uv run python -m {MODULE} "), hook["id"]
+            assert hook["language"] == "system", hook["id"]
+
+    def test_the_package_is_installed_as_a_tool(self) -> None:
+        project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
+        scripts = project["project"].get("scripts", {})
+        assert "check-private-names" not in scripts
+        assert not [target for target in scripts.values() if target.startswith(MODULE)]
 
 
 class TestHistory:

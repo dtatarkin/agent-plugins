@@ -27,25 +27,26 @@ repos:
       # and submodule paths, which the default `types: [file]` would drop. No
       # `files:` or `exclude:`, here or at the top level: nothing is exempt.
       # The `--` keeps a path starting with `-` from reading as an option.
+      # Through the lockfile like every local hook: without `uv`, or without an
+      # environment it can build, the hook cannot start and the commit fails.
       - id: check-private-names
         name: check-private-names
-        entry: scripts/check-private-names --
-        language: script
+        entry: uv run python -m agent_plugins.privatenames --
+        language: system
         types: []
       # The commit message file git hands the commit-msg stage.
       - id: check-private-names-message
         name: check-private-names (message)
-        entry: scripts/check-private-names --message
-        language: script
+        entry: uv run python -m agent_plugins.privatenames --message
+        language: system
         stages: [commit-msg]
       # The self-test builds its own throwaway repositories, so it takes no
-      # filenames; it runs whenever the guard or the test changes. The guard
-      # itself needs no environment; its test runs through the lockfile.
+      # filenames; it runs whenever the guard or its tests change.
       - id: check-private-names-selftest
         name: check-private-names (self-test)
-        entry: uv run pytest -q tests/scripts/test_check_private_names.py
+        entry: uv run pytest -q tests/privatenames
         language: system
-        files: ^(scripts/check-private-names|tests/(scripts/test_|fixtures/scripts/)check_private_names\.py)$
+        files: ^(src/agent_plugins/privatenames|tests/privatenames|tests/fixtures/privatenames)/
         pass_filenames: false
       # A plugin changed without a version bump: every file under plugins/,
       # whatever its type, ships in the plugin, so the boundary is the path.
@@ -124,19 +125,9 @@ repos:
         language: system
         types: [python]
         pass_filenames: false
-      # mypy names every suffix-less script `__main__`, so a second one in the
-      # same run is a duplicate module: link-rules is checked in a run of its
-      # own, under the same configuration.
-      - id: mypy-link-rules
-        name: mypy (link-rules)
-        entry: uv run mypy scripts/link-rules
-        language: system
-        files: ^scripts/link-rules$
-        pass_filenames: false
       - id: ty
         name: ty
-        # The scripts have no `.py` suffix, so they are named on their own.
-        entry: uv run ty check src tests scripts/check-private-names scripts/link-rules
+        entry: uv run ty check src tests
         language: system
         types: [python]
         pass_filenames: false

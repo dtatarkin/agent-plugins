@@ -7,15 +7,13 @@ A rule that does not hold here is not credible anywhere else.
 
 | You are changing… | Follow |
 |-------------------|--------|
-| Python under `src/`, `tests/` or `scripts/` | `plugins/python-rules` |
+| Python under `src/` or `tests/` | `plugins/python-rules` |
 | A plugin under `plugins/`, or a marketplace manifest | `plugins/plugin-rules` |
 | The lint configuration (`.pre-commit-config.yaml`, `pyproject.toml` tool sections, linter config files) | `plugins/lint-rules` |
 | A justfile, should one appear | `plugins/just-rules` |
 
 Read the rule files in the clone, not an installed copy: the clone is what is
-being changed. The scripts in `scripts/` carry no `.py` suffix, so no path
-glob attaches the Python rules to them; load the router yourself before
-editing one.
+being changed.
 
 ## Deviating
 
