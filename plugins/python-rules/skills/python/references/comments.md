@@ -52,4 +52,5 @@ It is read every time the code is, so each one pays for its place or goes.
 9. **Apply this to what is added or changed.** Existing comments stay as they
    are, in their own language and tone — stripping a file of them is a change
    of its own, made when the user asks for it — and an addition matches the
-   file in hand rather than standing out from it.
+   file in hand rather than standing out from it. A comment the change makes
+   false is part of what it changed, and is fixed in the same change.
