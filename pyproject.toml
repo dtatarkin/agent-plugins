@@ -48,6 +48,11 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# `tests/` carries no `__init__.py`. importlib mode imports each test file
+# under a unique name, so suites may share basenames (`test_cli.py`), and the
+# rootdir on the path keeps `tests.fixtures.*` importable for `pytest_plugins`.
+addopts = ["--import-mode=importlib"]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
