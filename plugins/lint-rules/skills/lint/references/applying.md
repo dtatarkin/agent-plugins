@@ -172,8 +172,8 @@ Never rewrite these while converging:
   file, an inline suppression;
 - **paths and directory arguments** that follow the repository's layout;
 - **hooks for concerns the standard names no tool for** — a project's own
-  drift check, a snapshot test, a generated-file check. They are the
-  project's, and convergence leaves them exactly as they are.
+  drift check, a test run, a snapshot test, a generated-file check. They are
+  the project's, and convergence leaves them exactly as they are.
 
 The standard owns the tools, the hook ids, the arguments and the house
 configuration values. Everything above is the repository's own knowledge of

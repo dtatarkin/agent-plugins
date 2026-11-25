@@ -1,4 +1,4 @@
-"""Holds the file filters of two `lint-rules` entries against what their tools read.
+"""Holds the file filters of `lint-rules` entries against what their tools read.
 
 The checker treats a hook's filter as the project's and never compares it, so
 a filter that misses a file its tool reads would ship unnoticed: the hook
@@ -7,6 +7,8 @@ is the test that notices.
 """
 
 import re
+import shlex
+import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -90,3 +92,61 @@ class TestPluginValidatorFilter:
         assert own_filter("claude-plugin-validate") == topic_filter(
             "agent-plugins", "claude-plugin-validate"
         )
+
+
+def topic_entries(topic: str, hook_id: str) -> list[dict[str, Any]]:
+    """Every entry for `hook_id` in a topic's YAML blocks, in the topic's order."""
+    yaml = YAML(typ="safe")
+    return [
+        hook
+        for block in FENCE.findall((TOPICS / f"{topic}.md").read_text())
+        for hook in _hooks(yaml.load(block))
+        if hook["id"] == hook_id
+    ]
+
+
+# Stands in for the package manager: prints where it runs and what it is handed.
+EXECUTOR = """#!/bin/sh
+pwd
+printf '%s\\n' "$@"
+"""
+
+
+class TestWebSubdirectoryEntries:
+    """The entries for a package in `web/`: the first for each id is the root form."""
+
+    @pytest.mark.parametrize("hook_id", ["eslint", "prettier"])
+    def test_a_file_handed_hook_enters_the_directory_and_strips_it(
+        self, hook_id: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        executor = tmp_path / "bin" / "pnpm"
+        executor.parent.mkdir()
+        executor.write_text(EXECUTOR)
+        executor.chmod(0o755)
+        package = tmp_path / "repo" / "web"
+        package.mkdir(parents=True)
+        monkeypatch.setenv("PATH", f"{executor.parent}", prepend=":")
+        entry = topic_entries("web", hook_id)[1]["entry"]
+
+        ran = subprocess.run(
+            [*shlex.split(entry), "web/src/main.ts", "web/vite.config.ts"],
+            cwd=package.parent,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+        cwd, *handed = ran.stdout.splitlines()
+        assert Path(cwd) == package
+        assert handed[-2:] == ["src/main.ts", "vite.config.ts"]
+
+    @pytest.mark.parametrize("hook_id", ["eslint", "prettier", "typecheck"])
+    def test_every_hook_is_bounded_to_the_directory(self, hook_id: str) -> None:
+        pattern = topic_entries("web", hook_id)[1]["files"]
+        assert matches(pattern, "web/src/main.ts")
+        assert not matches(pattern, "docs/web/main.ts")
+
+    def test_the_type_check_names_the_directory_and_takes_no_names(self) -> None:
+        entry = topic_entries("web", "typecheck")[1]
+        assert shlex.split(entry["entry"])[:3] == ["pnpm", "--dir", "web"]
+        assert entry["pass_filenames"] is False
