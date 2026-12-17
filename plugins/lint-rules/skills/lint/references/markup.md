@@ -168,6 +168,12 @@ written, and this reads whether what it points at is there.
   container one a running daemon at commit. The script hook installs the tool
   into its own checkout on the first run, which needs the network once; later
   runs reuse it.
+- **`/.cargo/` in `.gitignore`.** The script finds that checkout with
+  `git rev-parse --show-toplevel`, which reads the same leaked `GIT_DIR`: on a
+  commit from a submodule or a linked worktree it installs into the committing
+  repository's `.cargo/` instead, about 20 MB, and reuses it there. The version
+  override does not reach this lookup, so a repository committed from a
+  submodule or a lane ignores the directory.
 
 A dead link inside a frozen archive is history, not a finding to fix: exclude
 the archive on this hook, by the pattern the rewriting hooks already carry,
